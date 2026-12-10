@@ -41,7 +41,7 @@ class CommandListProviders : PmcCommand(
         } else {
             // Only the pretty table shows the count; JSON output keeps the plain "Active" key
             val active = if (terminal.terminalInfo.outputInteractive) {
-                "Active (${providers.count { it[5] == "true" }})"
+                "Active (${providers.count { it[5] == "true" }}/${providers.size})"
             } else {
                 "Active"
             }
