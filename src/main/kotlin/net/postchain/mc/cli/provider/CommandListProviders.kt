@@ -30,9 +30,6 @@ class CommandListProviders : PmcCommand(
     )
     private val tier by option("--tier", help = "Only list providers of the given tier").enum<ProviderTier>()
 
-    private val headers = listOf("Name", "Url", "Pubkey", "Is System", "Tier", "Active")
-    private val activeColumn = headers.indexOf("Active")
-
     override fun run() {
         val providers = getAllProviders()
         if (interactive && providers.isNotEmpty() && providers.size < terminal.size.height) {
@@ -42,9 +39,16 @@ class CommandListProviders : PmcCommand(
                 showProviderInfo(client, PubKey(it.split(' ').first()))
             }
         } else {
+            // Only the pretty table shows the count; JSON output keeps the plain "Active" key
+            val active = if (terminal.terminalInfo.outputInteractive) {
+                "Active (${providers.count { it[5] == "true" }})"
+            } else {
+                "Active"
+            }
+            val headers = listOf("Name", "Url", "Pubkey", "Is System", "Tier", active)
             echo(pmcTable(
                     "providers",
-                    headersWithActiveCount(providers),
+                    headers,
                     providers,
                     2 to PUBKEY_LENGTH,
                     interactive
@@ -56,15 +60,6 @@ class CommandListProviders : PmcCommand(
             }
         }
     }
-
-    // Only the pretty table shows the count; JSON output keeps the plain "Active" key
-    private fun headersWithActiveCount(providers: List<List<String>>): List<String> =
-            if (terminal.terminalInfo.outputInteractive) {
-                val activeCount = providers.count { it[activeColumn] == "true" }
-                headers.mapIndexed { i, h -> if (i == activeColumn) "$h ($activeCount)" else h }
-            } else {
-                headers
-            }
 
     private fun getAllProviders(): List<List<String>> {
         val providers = client.getAllProviders()
